@@ -1,6 +1,6 @@
 filters:
   and:
-    - file.name == "status"
+    - file.basename == "status"
 properties:
   note.ticket:
     displayName: Ticket

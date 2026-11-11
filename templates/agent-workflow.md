@@ -13,9 +13,9 @@ Borrá o completá lo que no aplique.
 Plataforma donde viven las tareas. El link de cada ticket se guarda con
 `ticket new <ID> <slug> --link <url>` o `ticket link <url>`; los issues de GitHub con `ticket new <repo>#<N>`.
 -->
-- **Origen:** github   <!-- github | seeble | jira | linear | … | manual -->
+- **Origen:** github   <!-- github | jira | linear | … | manual -->
 - **Cómo leer una tarea:** `gh issue view <N> --comments`
-  <!-- Otra plataforma: las tools MCP a usar y de dónde sale el id. Ej. Seeble: mcp__seeble__get_task + mcp__seeble__list_comments con el task_id del final de la URL. Sin tool: "pedir que la peguen". -->
+  <!-- Otra plataforma: las tools MCP a usar y de dónde sale el id. Ej. Linear: la tool get_issue de su MCP con el id que sale de la URL. Sin tool: "pedir que la peguen". -->
 - **Referencia en el PR:** `Closes #<id>`   <!-- Ej. otra plataforma: "Ticket: <link>" -->
 - **Comentar en la tarea al cerrar fases:** ofrecer, siempre preguntando antes   <!-- ofrecer | no -->
 - **Formato de ID:** #<número de issue>
@@ -58,9 +58,18 @@ Modelos: ver `opencode models opencode-go`. Cambialos acá cuando compares resul
 - **Mínimo de tareas para correrlo:** 4   <!-- planes más chicos lo saltean -->
 
 ## Revisión
-- **PR reviewer de OpenCode:** sí
-- **Agente del reviewer:** flow-reviewer
-- **Modelo del reviewer:** opencode-go/glm-5.3-flash
+<!--
+/flow:review corre siempre el code review; diseño y seguridad según el triage del code review
+y lo que toca el diff. El criterio está en las skills review-code, review-design y review-security del kit.
+-->
+- **Motor:** opencode   <!-- opencode: agentes review-* de OpenCode | claude: subagente reviewer de Claude Code -->
+- **Modelo code review:** opencode-go/glm-5.3-flash
+- **Reviewer de diseño:** sí
+- **Modelo de diseño:** opencode-go/kimi-k3   <!-- juzgar diseño necesita el modelo más capaz; corre una vez por ticket -->
+- **Revisión de seguridad:** auto   <!-- auto: según el triage y lo que toca el diff | siempre | no -->
+- **Modelo de seguridad:** opencode-go/kimi-k3
+- **Escaneos de seguridad:**   <!-- opcional, comandos que se corren en el worktree. Ej: `gitleaks detect --no-git -s .` · `npm audit --omit=dev` -->
+- **Guidelines de review:** docs/review-guidelines.md   <!-- reglas propias del proyecto (datos sensibles, patrones); las leen los tres revisores si el archivo existe -->
 - **Verificación de UI con Playwright:** sí, cuando el ticket toca interfaz
 
 ## Decisiones (ADR)

@@ -7,7 +7,8 @@ Guía completa, con diagrama: [`docs/guia.md`](docs/guia.md) · [`docs/guia.pdf`
 
 Tiene dos partes:
 - **`ticket`** (terminal): crea la carpeta del ticket, los worktrees y la branch.
-- **Plugin `flow`** (Claude Code): `/flow:refine`, `/flow:plan`, `/flow:implement`, `/flow:review`, `/flow:ship`, `/flow:status`, `/flow:help`, más los subagentes `decisions-summarizer`, `ui-verifier`, `challenger` (Opus, alternativa a `flow-challenger` de OpenCode) y `shipper` (Haiku).
+- **Plugin `flow`** (Claude Code): `/flow:refine`, `/flow:plan`, `/flow:implement`, `/flow:review`, `/flow:ship`, `/flow:status`, `/flow:help`, más los subagentes `decisions-summarizer`, `ui-verifier`, `challenger` (Opus, alternativa a `flow-challenger` de OpenCode), `reviewer` (ejecuta las skills de review con motor Claude) y `shipper` (Haiku).
+- **Skills de review** (`skills/`): `review-code`, `review-design` y `review-security`. Siguen el estándar Agent Skills, así que funcionan en Claude Code, OpenCode, Codex, Cursor, Copilot y otras herramientas.
 
 ## Instalar
 
@@ -25,11 +26,11 @@ export TICKETS_ROOT="$HOME/tickets"     # dónde viven los tickets (default)
 export REPOS_ROOT="$HOME/projects"      # dónde están tus clones (default)
 ```
 
-Requisitos: `gh` (GitHub CLI) con `gh auth login` para PRs e issues de GitHub. Las tareas de otras plataformas (Seeble, Jira, Linear…) se leen con su MCP, según la config. `opencode` con OpenCode Go para delegar tareas y para el reviewer.
+Requisitos: `gh` (GitHub CLI) con `gh auth login` para PRs e issues de GitHub. Las tareas de otras plataformas (Jira, Linear…) se leen con su MCP, según la config. `opencode` con OpenCode Go para delegar tareas y para el reviewer.
 
-`install.sh` también enlaza tres agentes de OpenCode en `~/.config/opencode/agents/`:
+`install.sh` también enlaza las skills de review en `~/.claude/skills/` y `~/.config/opencode/skills/`, y los agentes de OpenCode en `~/.config/opencode/agents/`:
 - **flow-coder:** implementa tareas `[delegable]`. Puede editar archivos y correr tests y lint; no puede commitear, pushear, instalar dependencias ni leer `.env` o claves.
-- **flow-reviewer:** code review de solo lectura (git diff/log/show, cat, grep).
+- **review-code / review-design / review-security:** ejecutores de solo lectura de las skills de review (`flow-reviewer` queda como alias de `review-code`).
 - **flow-challenger:** cuestiona el plan antes de implementar (solo lectura, máx. 5 objeciones con evidencia).
 
 El modelo de cada uno se define por proyecto en `.agent-workflow.md` y se pasa con `-m`, así lo cambiás sin tocar los agentes.
@@ -48,7 +49,7 @@ Es una config **personal**: nunca se commitea. `ticket init` la agrega a `.git/i
 
 ```bash
 ticket new growcore#12            # desde un issue de GitHub
-ticket new CAN-123 slug --link <url-de-la-tarea>   # tarea de cualquier plataforma (o sin --link)
+ticket new PROJ-123 slug --link <url-de-la-tarea>   # tarea de cualquier plataforma (o sin --link)
 cd "$(ticket path 12)"
 claude
 ```
@@ -59,7 +60,7 @@ claude
 | `ticket add repo [otro]` | terminal | Suma repos: un worktree por repo, misma branch |
 | `/flow:plan` | agente | Escribe `plan.md`: decisiones, contratos, tareas |
 | `/flow:implement [repo]` | agente | Ejecuta tareas y las deja en staging (o commitea por tarea, según la config), registra desvíos en `decisions.md` |
-| `/flow:review` | agente | Resumen de decisiones + PR reviewer (opcional) + UI con Playwright → `review.md` |
+| `/flow:review` | agente | Code review + diseño y seguridad según el triage + resumen de decisiones + UI con Playwright → `review.md` |
 | `/flow:ship` | agente | Propone ADRs (vos elegís), redacta los PRs y el commit, vos aprobás, el subagente `shipper` pushea y los abre |
 | `/flow:status` | agente | Dónde quedó y qué sigue (para retomar en sesión nueva) |
 | `/flow:help [tema]` | agente | Machete del flujo |
@@ -79,8 +80,9 @@ agent-workflow/
 ├── .claude-plugin/marketplace.json   # marketplace local
 ├── plugin/                           # plugin "flow"
 │   ├── skills/{refine,plan,implement,review,ship,status,help}/SKILL.md
-│   └── agents/{decisions-summarizer,ui-verifier,challenger,shipper}.md
-├── opencode/agents/{flow-coder,flow-reviewer,flow-challenger}.md
+│   └── agents/{decisions-summarizer,ui-verifier,challenger,reviewer,shipper}.md
+├── skills/{review-code,review-design,review-security}/SKILL.md   # portables
+├── opencode/agents/{flow-coder,flow-challenger,review-code,review-design,review-security}.md
 ├── bin/ticket
 ├── docs/                             # guia.md y guia.pdf
 ├── templates/                        # spec, plan, decisions, status, agent-workflow

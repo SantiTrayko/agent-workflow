@@ -3,7 +3,7 @@
 #
 #   ticket new <ID> <slug> [--link <url>] [--source <plataforma>]
 #                               ticket manual, opcionalmente vinculado a una tarea de cualquier
-#                               plataforma (ej: ticket new CAN-123 export-pdf --link https://seeble.io/...)
+#                               plataforma (ej: ticket new PROJ-123 export-pdf --link https://linear.app/...)
 #   ticket new <repo>#<N> [slug] ticket desde un issue de GitHub (ej: ticket new growcore#12)
 #   ticket link <url> [--source <plataforma>]  vincula el ticket actual a una tarea
 #   ticket add <repo> [...]     crea un worktree por repo dentro del ticket (misma branch)
@@ -95,7 +95,7 @@ resolve_branch_prefix() {
   if [ -n "${prefix:-}" ]; then echo "$prefix config"; else echo "$DEFAULT_BRANCH_PREFIX default"; fi
 }
 
-# Platform name from a task URL: github.com -> github, seeble.io -> seeble, acme.atlassian.net -> atlassian
+# Platform name from a task URL: github.com -> github, linear.app -> linear, acme.atlassian.net -> atlassian
 source_from_url() {
   printf '%s' "$1" | sed -E 's|^[a-zA-Z]+://||; s|[/?#].*||; s|:.*||; s|^www\.||' \
     | awk -F. '{ print (NF >= 2 ? $(NF-1) : $0) }' | tr '[:upper:]' '[:lower:]'
@@ -118,6 +118,27 @@ link_config() {
   [ -f "$src/$CONFIG_FILE" ] || return 1
   ensure_config_excluded "$src"
   ln -s "$src/$CONFIG_FILE" "$dest/$CONFIG_FILE"
+}
+
+# Copies the gitignored files listed in the main checkout's .worktreeinclude (.env and the like),
+# the same way Claude Code does for the worktrees it creates. Never overwrites what is already there.
+copy_worktree_includes() {
+  local src="$1" dest="$2" pattern file rel
+  [ -f "$src/.worktreeinclude" ] || return 0
+  while IFS= read -r pattern || [ -n "$pattern" ]; do
+    pattern="${pattern#/}"
+    case "$pattern" in ''|'#'*) continue ;; esac
+    # Plain globs only (macOS ships bash 3.2, without globstar)
+    for file in $(cd "$src" && shopt -s nullglob && echo $pattern); do
+      rel="${file#./}"
+      [ -f "$src/$rel" ] || continue
+      # Only ignored files: tracked ones already come with the checkout
+      git -C "$src" check-ignore -q "$rel" || continue
+      [ -e "$dest/$rel" ] || [ -L "$dest/$rel" ] && continue
+      mkdir -p "$dest/$(dirname "$rel")"
+      cp -p "$src/$rel" "$dest/$rel" && echo "  · copiado $rel"
+    done
+  done < "$src/.worktreeinclude"
 }
 
 # Actualiza un campo del frontmatter de status.md (lo lee Obsidian)
@@ -219,7 +240,7 @@ cmd_new() {
 cmd_new_manual() {
   parse_link_flags "$@"
   set -- "${POSITIONAL[@]+"${POSITIONAL[@]}"}"
-  [ $# -ge 2 ] || die "uso: ticket new <ID> <slug> [--link <url>]   ej: ticket new CAN-123 export-pdf"
+  [ $# -ge 2 ] || die "uso: ticket new <ID> <slug> [--link <url>]   ej: ticket new PROJ-123 export-pdf"
   local id="$1" slug prefix prefix_from
   slug="$(slugify "$2")"
   # No repo yet: the env var or the default, adjusted later by the first `ticket add`
@@ -309,6 +330,7 @@ cmd_add() {
       # Re-running add on an existing worktree links a config created after it
       link_config "$src" "$dest" && echo "· $repo ya está en el ticket" \
         || echo "· $repo ya está en el ticket (sin $CONFIG_FILE: ticket init $repo)"
+      copy_worktree_includes "$src" "$dest"
       continue
     fi
 
@@ -342,6 +364,7 @@ cmd_add() {
     log_status "worktree agregado: $repo"
     link_config "$src" "$dest" \
       || echo "  ! $repo no tiene $CONFIG_FILE (las skills usan defaults). Creala con: ticket init $repo y corré de nuevo ticket add $repo"
+    copy_worktree_includes "$src" "$dest"
     echo "✓ $repo → $dest ($BRANCH)"
   done
 }

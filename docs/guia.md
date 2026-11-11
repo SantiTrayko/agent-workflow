@@ -49,7 +49,7 @@ ticket init mi-repo     # crea mi-repo/.agent-workflow.md
 
 Ahí definís, por repo:
 
-- plataforma de tareas y cómo leerlas (GitHub, Jira, Linear, Seeble… vía su MCP),
+- plataforma de tareas y cómo leerlas (GitHub, Jira, Linear… vía su MCP),
 - prefijo de branch, formato de commit y si `/flow:implement` deja en staging o commitea por tarea,
 - título, idioma y secciones de los PRs,
 - comandos de test, lint y dev server,
@@ -65,7 +65,7 @@ Es una config **personal**: nunca se commitea. `ticket init` la agrega a `.git/i
 
 ```bash
 ticket new mi-repo#12                              # desde un issue de GitHub
-ticket new CAN-123 export-pdf --link <url-tarea>   # tarea de cualquier plataforma (o sin --link)
+ticket new PROJ-123 export-pdf --link <url-tarea>   # tarea de cualquier plataforma (o sin --link)
 cd "$(ticket path 12)"
 claude
 ```
@@ -76,7 +76,7 @@ claude
 | `ticket add repo [otro]` | terminal | Suma repos: un worktree por repo, misma branch | |
 | `/flow:plan` | agente | Escribe `plan.md`: decisiones, contratos, tareas. Corre el challenge | Aprobás el plan |
 | `/flow:implement [repo]` | agente | Ejecuta las tareas, las deja en staging, registra desvíos en `decisions.md` | Tareas tildadas, tests ok |
-| `/flow:review` | agente | Resumen de decisiones, PR reviewer opcional y UI con Playwright → `review.md` | Aprobás el review |
+| `/flow:review` | agente | Code review; diseño y seguridad según el triage; resumen de decisiones y UI con Playwright → `review.md` | Aprobás el review |
 | `/flow:ship` | agente | Propone ADRs, redacta los PRs y el commit; el `shipper` pushea y abre los PRs | Aprobás PRs y commit |
 | `/flow:status` | agente | Dónde quedó el ticket y qué sigue | |
 | `/flow:help [tema]` | agente | Machete del flujo | |
@@ -92,7 +92,7 @@ Entre fases conviene abrir una sesión nueva: todo el contexto está en los arch
 
 **Implement.** Ejecuta `plan.md` tarea por tarea, solo dentro de los worktrees. Cada tarea termina con tests y lint, y queda en staging (o en un commit, con `por-tarea`). Nunca pushea. Un desvío chico se registra como `D-n` en `decisions.md`; un desvío grande (contrato, AC, alcance, modelo de datos, infra) **frena** y le pregunta al usuario. Al terminar: `fase: review`.
 
-**Review.** Lanza revisores que no vieron cómo se escribió el código: el subagente `decisions-summarizer` (qué cambió y qué decisiones implícitas hay), el PR reviewer de OpenCode (opcional) y el `ui-verifier` con Playwright (si el ticket toca interfaz). Consolida todo en `review.md`: veredicto, bloqueantes, importantes, decisiones para validar y cobertura de ACs. No arregla nada sin que se lo pidan.
+**Review.** Lanza revisores que no vieron cómo se escribió el código. Siempre: `review-code` por repo (bugs, casos borde, contratos, tests), el `decisions-summarizer` (qué cambió y qué decisiones implícitas hay) y el `ui-verifier` con Playwright si el ticket toca interfaz. Según el triage del code review y lo que toca el diff, además `review-design` y `review-security` (sección 9 bis). Consolida todo en `review.md`: veredicto, qué corrió, bloqueantes, importantes, decisiones para validar y cobertura de ACs. No arregla nada sin que se lo pidan.
 
 **Ship.** Propone qué decisiones promover a ADRs (vos elegís), redacta un PR por repo en `pr-<repo>.md`, propone el commit y espera tu aprobación. Después el subagente `shipper` (Haiku) pushea y abre los PRs; en tickets multi-repo los enlaza entre sí. Nada se commitea ni se pushea sin tu aprobación. Al terminar: `fase: qa`.
 
@@ -122,9 +122,12 @@ Entre fases conviene abrir una sesión nueva: todo el contexto está en los arch
 | `decisions-summarizer` | Sonnet | Solo lectura. Compara el diff con spec, plan y decisiones |
 | `ui-verifier` | Sonnet | Prueba la UI con Playwright en localhost/staging, con datos sintéticos |
 | `challenger` | Opus | Alternativa de Claude a `flow-challenger` (motor `claude`) |
+| `reviewer` | Sonnet/Opus | Ejecuta las skills de review con motor `claude` |
 | `shipper` | Haiku | Push y PRs con `gh`. Nunca force push, merge ni commits |
 | `flow-coder` (OpenCode) | configurable | Implementa tareas `[delegable]`. No commitea, no pushea, no lee `.env` |
-| `flow-reviewer` (OpenCode) | configurable | Code review de solo lectura |
+| `review-code` (OpenCode) | configurable | Code review de solo lectura + línea TRIAGE |
+| `review-design` (OpenCode) | configurable | Diseño: reuso, capas, patrones, ADRs |
+| `review-security` (OpenCode) | configurable | Seguridad: input, auth, datos, secretos, dependencias |
 | `flow-challenger` (OpenCode) | configurable | Cuestiona el plan, solo lectura |
 
 El modelo de cada agente de OpenCode se define por proyecto en `.agent-workflow.md` y se pasa con `-m`: se cambia sin tocar los agentes.
@@ -140,6 +143,18 @@ Para código de una empresa o de clientes, usá solo modelos que lo permitan (re
 Al terminar `/flow:plan`, un challenger con contexto fresco revisa el plan antes de implementar: hasta 5 objeciones, cada una con evidencia (`archivo:línea`, un AC o una sección del plan) y una alternativa concreta. Claude responde cada una en la sección **Challenge** de `plan.md` (aceptada o rechazada, con motivo) y recién ahí te pide aprobar. Si una objeción cambia el alcance o un AC, queda "para decidir" y te la levanta a vos.
 
 El motor se elige en la config: `opencode` (otro modelo, vía `flow-challenger`) o `claude` (subagente `challenger` con Opus). Se saltea en planes chicos (mínimo de tareas en la config) o con `--skip-challenge`.
+
+## 9 bis. Review en capas
+
+El criterio de cada revisión vive en tres skills del kit, en `skills/`, con el estándar Agent Skills (funcionan en Claude Code, OpenCode, Codex, Cursor, Copilot y otras):
+
+- **`review-code`:** correctitud, casos borde, manejo de errores, contratos y tests. Siempre corre, y termina con una línea `TRIAGE: diseño=sí|no · seguridad=sí|no`.
+- **`review-design`:** reuso de código que ya existe en el repo, capas y responsabilidades, consistencia con los patrones, abstracciones de más o de menos, acoplamiento y ADRs. Máximo 5 hallazgos, cada uno marcado "en este PR" o "fuera de alcance" (estos van a Pendientes).
+- **`review-security`:** sigue los datos desde la entrada hasta su uso: inyección, auth y permisos, validación, datos sensibles, secretos, web, dependencias nuevas y criptografía. Cada hallazgo con un escenario de explotación concreto.
+
+`/flow:review` corre `review-code` y, con su triage, decide los otros dos. Seguridad corre igual si el diff toca rutas sensibles (auth, migraciones, config, dependencias…), aunque el triage diga que no. Se configura en "Revisión" de `.agent-workflow.md`: motor (`opencode` o `claude`), modelos, `Revisión de seguridad: auto | siempre | no` y escaneos automáticos opcionales (detector de secretos, auditoría de dependencias) cuyo resultado se le pasa a `review-security`.
+
+Las reglas propias de cada proyecto (qué datos son sensibles, qué patrones usar o evitar) van en `docs/review-guidelines.md` del repo: las tres skills lo leen si existe. Así el kit queda genérico y cada repo aporta lo suyo.
 
 ## 10. Memoria del proyecto: ADRs
 
@@ -164,7 +179,7 @@ Opcional. Abrí la carpeta de tickets (`~/tickets`) como vault: `Tickets.base` m
 | "no es un repo git" / "no tiene commits" | `git init` y un commit inicial |
 | No puede leer el issue o abrir el PR | `gh auth login`, y que el repo tenga remoto en GitHub |
 | Tarea de otra plataforma | Que su MCP esté conectado y que "Cómo leer una tarea" de la config diga qué tool usar; si no, pegá el texto |
-| No corre la delegación, el challenger o el reviewer | Revisá `.agent-workflow.md`, `opencode agent list` y `opencode models` |
+| No corre la delegación, el challenger o el reviewer | Revisá `.agent-workflow.md`, `opencode debug agents` y `opencode models` |
 | No aparecen los `/flow:*` | `/reload-plugins` o `claude plugin list` |
 | `ticket: command not found` | Agregá `~/.local/bin` al `PATH` y abrí otra terminal |
 | `ticket done` se queja | Commiteá y `git push -u origin HEAD` en el repo indicado |

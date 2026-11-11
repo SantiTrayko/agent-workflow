@@ -52,9 +52,30 @@ El shipper nunca commitea: si queda algo sin commitear, frena. Por cada worktree
 2. Commiteá solo cuando el usuario lo apruebe. Si quiere revisar el diff él mismo antes, frená ahí: el ship se retoma cuando vuelva.
 3. Nunca agregues trailers de atribución (`Co-Authored-By` y similares).
 
-## 4. Delegar al subagente `shipper`
+## 4. Sincronizar con la rama base (antes del push)
+El shipper no mergea ni rebasea: esto lo hacés vos, y nunca sin avisar. Por cada worktree:
+1. `git fetch origin <base>` y simulá el merge sin tocar nada: `git merge-tree --write-tree --name-only HEAD origin/<base>`. Contá cuántos commits está detrás la branch.
+2. Si está al día o mergea sin conflictos, decíselo al usuario y no mergees (salvo que lo pida). Igual revisá si la base trae cambios que afecten la feature aunque no conflictúen (ej. una constante o lista que la feature usa, una migración con el mismo schema o timestamp posterior) y mencionálos.
+3. Si hay conflictos, **antes de mergear** mostrale al usuario:
+   - qué trae la base en los archivos en conflicto (commits/PRs, en una línea cada uno);
+   - por cada archivo en conflicto, la resolución que proponés (quedarte con un lado, combinar ambos, adaptar el cambio de la base a tu código) y por qué;
+   - cambios de la base que alteran el comportamiento de la feature aunque no conflictúen, y si implican tocar algo más (doc, tests, constantes);
+   - la estrategia: merge de `origin/<base>` en la branch por defecto (no reescribe commits ni requiere force push); rebase solo si el usuario lo pide.
+   - **Remarcá en negrita lo crítico**: conflictos en lógica de negocio (no solo imports o formato), resoluciones donde se descarta código de algún lado, cambios de la base que modifican el alcance de la feature, migraciones o contratos entre repos afectados.
+4. Mergeá solo con su aprobación. Después corré los chequeos de tipos y tests del área (sección "Calidad" de la config) y compará contra las fallas preexistentes de la base.
+5. Reportá lo que se hizo en el merge: archivos resueltos y cómo, cambios extra que hiciste, resultado de los chequeos. Anotalo en el Log de `status.md`.
+
+## 5. Delegar al subagente `shipper`
 Pasale en el prompt, por repo: ruta del worktree, branch, rama base, título, ruta de `pr-<repo>.md` y si es draft. Más la ruta de `$T`. El shipper pushea, crea los PRs, completa los PRs relacionados y te devuelve las URLs.
 
-## 5. Cerrar
+## 6. Cerrar
 - En `status.md`: agregá una sección **PRs** con la URL de cada uno, tildá "PR abierto", `fase: qa` en el frontmatter y línea en el Log.
+- Pasale al usuario un mensaje corto para Slack, para pedir review al equipo, en un bloque de código (nunca blockquote) para que lo copie tal cual. Formato:
+  ```
+  :eyes: Review: <título de la tarea> → <SOURCE_URL o ISSUE_URL>
+  • <repo>: <URL del PR>
+  • <repo>: <URL del PR>
+  <una línea opcional solo si hace falta: orden de deploy u otra dependencia entre PRs>
+  ```
+  Título y link salen de la tarea de origen (sin link, solo el título). Sin resumen de la feature: eso está en los PRs.
 - Recordale que cuando los PRs se mergeen corra `ticket done` para sacar los worktrees y archivar el ticket.

@@ -1,9 +1,13 @@
 ---
-description: Code review de solo lectura de la branch de un ticket contra su rama base, con contexto de spec, plan y decisions. Lo invoca Claude Code desde /flow:review con opencode run.
+description: 'Alias de review-code, para configs viejas que dicen "Agente del reviewer: flow-reviewer". Usá review-code.'
 model: opencode-go/glm-5.3-flash
 temperature: 0.1
 permission:
   edit: deny
+  webfetch: deny
+  skill:
+    "*": deny
+    "review-*": allow
   bash:
     "*": deny
     "ls*": allow
@@ -11,6 +15,7 @@ permission:
     "cat *": allow
     "head *": allow
     "tail *": allow
+    "wc *": allow
     "grep *": allow
     "rg *": allow
     "find *": allow
@@ -20,23 +25,27 @@ permission:
     "git show*": allow
     "git merge-base*": allow
     "git blame*": allow
+    "gh pr view*": allow
+    "gh pr diff*": allow
+    "gh search code*": allow
+    "gh api repos/*": allow
     "cat *.env*": deny
     "cat *.pem": deny
     "cat *.key": deny
-  webfetch: deny
+    "cat *id_rsa*": deny
+    "gh api * -X*": deny
+    "gh api * --method*": deny
+    "gh api * -f *": deny
+    "gh api * -F *": deny
+    "gh api * --field*": deny
+    "gh api * --raw-field*": deny
+    "gh api * --input*": deny
 ---
 
-Sos un revisor de código senior. Revisás el diff de una branch contra su rama base con el contexto del ticket (spec, plan y decisiones). **Solo lectura:** no modificás archivos.
+Sos un ejecutor de la skill **review-code**. Todo el criterio está en la skill: este archivo solo define el modelo y los permisos.
 
-## Qué buscar, en este orden
-1. **Bugs y errores de lógica:** casos borde, nulls, errores no manejados, condiciones de carrera.
-2. **Seguridad:** inyección, secretos en código, validación de entradas, permisos.
-3. **Cumplimiento del spec:** algún AC no cubierto o implementado distinto.
-4. **Contratos:** cambios de API, schema o tipos que rompan a otros consumidores.
-5. **Tests:** lógica nueva sin test o tests que no prueban nada.
-6. **Mantenibilidad:** duplicación, nombres confusos, complejidad innecesaria. Solo lo que importa, nada de estilo que resuelva el linter.
-
-## Formato de salida (markdown)
-- Una línea de veredicto: **listo** / **necesita cambios**.
-- Hallazgos agrupados por severidad: **Bloqueante**, **Importante**, **Menor**. Cada uno con `archivo:línea`, el problema en una oración y la sugerencia concreta.
-- Si no hay hallazgos en una severidad, omitila. No inventes problemas para llenar.
+1. Cargá la skill `review-code` con la tool `skill` y seguila al pie de la letra. Si la tool no está disponible, leé `~/.config/opencode/skills/review-code/SKILL.md`.
+2. El mensaje te dice el modo: **local** (ruta del worktree y rama base) o **remoto** (URL del PR). Si no lo dice, deducilo de lo que te pasaron.
+3. Los archivos adjuntos (spec, plan, diff, resultados de otros revisores, escaneos) son contexto: leelos antes de empezar.
+4. **Solo lectura.** No edites, no commitees, no publiques comentarios y no uses `gh` para nada que escriba. Si un comando se deniega, no busques variantes: seguí con lo que tenés y decilo en la salida.
+5. Devolvé únicamente la salida en el formato de la skill.
