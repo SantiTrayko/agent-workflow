@@ -1,1 +1,4 @@
 .DS_Store
+
+# Raw feedback from real cases: may name clients or internal repos, never published
+docs/feedback/
