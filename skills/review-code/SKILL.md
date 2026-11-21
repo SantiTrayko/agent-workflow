@@ -59,7 +59,7 @@ Leído: <N de M archivos; si quedó algo afuera, cuál>
 TRIAGE: diseño=<sí|no> (<motivo corto>) · seguridad=<sí|no> (<motivo corto>)
 ```
 
-La línea `TRIAGE` va **siempre**, como última línea, con ese formato exacto. La usa quien orquesta para decidir qué otras revisiones lanzar.
+La línea `TRIAGE` va **siempre**, como última línea, con ese formato exacto. Quien orquesta la usa como red de seguridad, para lanzar otras revisiones que no haya lanzado.
 - **diseño=sí** si el diff agrega módulos, archivos de código, funciones o componentes nuevos con lógica propia, una abstracción nueva, más de ~100 líneas de lógica, o mueve responsabilidades entre capas. **no** si es un fix acotado, config, textos o solo tests.
 - **seguridad=sí** si el diff toca: input externo (endpoints, resolvers, formularios, parámetros, uploads, webhooks), autenticación, permisos o sesiones, queries o acceso a datos, secretos o configuración, dependencias nuevas, logs con datos de usuarios, criptografía o tokens, HTML, shell o plantillas armadas con datos, CORS o headers, o datos que las guidelines marquen como sensibles.
 - Ante la duda, **sí**.

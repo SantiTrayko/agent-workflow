@@ -76,7 +76,7 @@ claude
 | `ticket add repo [otro]` | terminal | Suma repos: un worktree por repo, misma branch | |
 | `/flow:plan` | agente | Escribe `plan.md`: decisiones, contratos, tareas. Corre el challenge | Aprobás el plan |
 | `/flow:implement [repo]` | agente | Ejecuta las tareas, las deja en staging, registra desvíos en `decisions.md` | Tareas tildadas, tests ok |
-| `/flow:review` | agente | Code review; diseño y seguridad según el triage; resumen de decisiones y UI con Playwright → `review.md` | Aprobás el review |
+| `/flow:review` | agente | Code review; diseño y seguridad según el diff, en paralelo; resumen de decisiones y UI con Playwright → `review.md` | Aprobás el review |
 | `/flow:ship` | agente | Propone ADRs, redacta los PRs y el commit; el `shipper` pushea y abre los PRs | Aprobás PRs y commit |
 | `/flow:status` | agente | Dónde quedó el ticket y qué sigue | |
 | `/flow:help [tema]` | agente | Machete del flujo | |
@@ -92,7 +92,7 @@ Entre fases conviene abrir una sesión nueva: todo el contexto está en los arch
 
 **Implement.** Ejecuta `plan.md` tarea por tarea, solo dentro de los worktrees. Cada tarea termina con tests y lint, y queda en staging (o en un commit, con `por-tarea`). Nunca pushea. Un desvío chico se registra como `D-n` en `decisions.md`; un desvío grande (contrato, AC, alcance, modelo de datos, infra) **frena** y le pregunta al usuario. Al terminar: `fase: review`.
 
-**Review.** Lanza revisores que no vieron cómo se escribió el código. Siempre: `review-code` por repo (bugs, casos borde, contratos, tests), el `decisions-summarizer` (qué cambió y qué decisiones implícitas hay) y el `ui-verifier` con Playwright si el ticket toca interfaz. Según el triage del code review y lo que toca el diff, además `review-design` y `review-security` (sección 9 bis). Consolida todo en `review.md`: veredicto, qué corrió, bloqueantes, importantes, decisiones para validar y cobertura de ACs. No arregla nada sin que se lo pidan.
+**Review.** Lanza revisores que no vieron cómo se escribió el código. Siempre: `review-code` por repo (bugs, casos borde, contratos, tests), el `decisions-summarizer` (qué cambió y qué decisiones implícitas hay) y el `ui-verifier` con Playwright si el ticket toca interfaz. Según lo que toca el diff, además `review-design` y `review-security` (sección 9 bis), todos en paralelo. Consolida todo en `review.md`, confirmando contra el código cada bloqueante o importante: veredicto, qué corrió (con modelo, duración y hallazgos crudos vs. verificados), bloqueantes, importantes, decisiones para validar y cobertura de ACs. No arregla nada sin que se lo pidan.
 
 **Ship.** Propone qué decisiones promover a ADRs (vos elegís), redacta un PR por repo en `pr-<repo>.md`, propone el commit y espera tu aprobación. Después el subagente `shipper` (Haiku) pushea y abre los PRs; en tickets multi-repo los enlaza entre sí. Nada se commitea ni se pushea sin tu aprobación. Al terminar: `fase: qa`.
 
@@ -152,7 +152,7 @@ El criterio de cada revisión vive en tres skills del kit, en `skills/`, con el 
 - **`review-design`:** reuso de código que ya existe en el repo, capas y responsabilidades, consistencia con los patrones, abstracciones de más o de menos, acoplamiento y ADRs. Máximo 5 hallazgos, cada uno marcado "en este PR" o "fuera de alcance" (estos van a Pendientes).
 - **`review-security`:** sigue los datos desde la entrada hasta su uso: inyección, auth y permisos, validación, datos sensibles, secretos, web, dependencias nuevas y criptografía. Cada hallazgo con un escenario de explotación concreto.
 
-`/flow:review` corre `review-code` y, con su triage, decide los otros dos. Seguridad corre igual si el diff toca rutas sensibles (auth, migraciones, config, dependencias…), aunque el triage diga que no. Se configura en "Revisión" de `.agent-workflow.md`: motor (`opencode` o `claude`), modelos, `Revisión de seguridad: auto | siempre | no` y escaneos automáticos opcionales (detector de secretos, auditoría de dependencias) cuyo resultado se le pasa a `review-security`.
+`/flow:review` decide los otros dos mirando el diff antes de lanzar (diseño: archivos de código nuevos o mucha lógica; seguridad: rutas sensibles como auth, migraciones, config, dependencias…) y lanza todo junto. La línea `TRIAGE` del code review es una red de seguridad: si pide algo que no se lanzó, se lanza en ese momento. Se configura en "Revisión" de `.agent-workflow.md`: motor (`opencode` o `claude`), modelos, `Revisión de seguridad: auto | siempre | no` y escaneos automáticos opcionales (detector de secretos, auditoría de dependencias) cuyo resultado se le pasa a `review-security`.
 
 Las reglas propias de cada proyecto (qué datos son sensibles, qué patrones usar o evitar) van en `docs/review-guidelines.md` del repo: las tres skills lo leen si existe. Así el kit queda genérico y cada repo aporta lo suyo.
 

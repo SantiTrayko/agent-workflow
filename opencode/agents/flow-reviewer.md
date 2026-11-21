@@ -1,6 +1,6 @@
 ---
 description: 'Alias de review-code, para configs viejas que dicen "Agente del reviewer: flow-reviewer". Usá review-code.'
-model: opencode-go/glm-5.3-flash
+model: opencode-go/deepseek-v4-pro
 temperature: 0.1
 permission:
   edit: deny

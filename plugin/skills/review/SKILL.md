@@ -1,6 +1,6 @@
 ---
 name: review
-description: Fase 4 del flujo. Orquesta revisores independientes (code review, y según el triage diseño y seguridad, más resumen de decisiones y verificación de UI con Playwright) y consolida todo en review.md. Usar con /flow:review.
+description: Fase 4 del flujo. Orquesta revisores independientes en paralelo (code review, y según el diff diseño y seguridad, más resumen de decisiones y verificación de UI con Playwright), verifica los hallazgos graves contra el código y consolida todo en review.md. Usar con /flow:review.
 ---
 
 # Review del ticket → review.md
@@ -24,36 +24,40 @@ El criterio de cada revisión vive en las skills `review-code`, `review-design` 
    - `<repo>.diff` con `git -C $T/.wt/<repo> diff --cached <base>`.
    - Si la config tiene escaneos de seguridad: corré cada comando dentro del worktree y guardá la salida en `scan-<repo>.txt`. No muestres en el chat valores de secretos que aparezcan ahí.
 
-## 1. Ronda 1, en paralelo
-**a) Code review**, uno por repo. Siempre.
-**b) Resumen de decisiones:** subagente `decisions-summarizer` con la ruta de `$T`. Siempre.
-**c) Verificación de UI:** solo si el ticket toca interfaz y la config no la desactiva. Necesita la "URL para probar la UI" en `status.md` (o el dev server de la config) y el server levantado; si falta, pedíselo al usuario o salteá el paso dejándolo anotado. Subagente `ui-verifier` con la ruta de `$T`.
+## 1. Decidir qué corre, mirando el diff
+Antes de lanzar nada, por repo, con `<repo>.diff` y `git -C $T/.wt/<repo> diff --cached --stat <base>`:
 
-**Cómo lanzar un revisor** (vale para code, diseño y seguridad), guardando la salida en `$T/review-<tipo>-<repo>.md` (`<tipo>` = `code`, `design` o `security`):
-- **Motor `opencode`**, desde el worktree, con el contexto adjunto porque está fuera del repo:
-  ```bash
-  cd "$T/.wt/<repo>" && opencode run --agent review-<tipo> -m <modelo de la config> \
-    -f "$T/spec.md" -f "$T/plan.md" -f "$T/decisions.md" -f "$T/review-artifacts/<repo>.diff" [más adjuntos] \
-    "Modo local. Worktree: $T/.wt/<repo>. Base: <base>. Guidelines: <ruta de la config>. Revisá el diff adjunto según tu skill." \
-    > "$T/review-<tipo>-<repo>.md" 2>&1
-  ```
-- **Motor `claude`:** subagente `reviewer` indicándole la skill (`review-<tipo>`), el worktree, la base, la ruta de `$T` y qué archivos leer. Modelo: el de la config si es un modelo de Claude; si no, `sonnet` para code y `opus` para diseño y seguridad. Guardá su respuesta tal cual en el archivo.
-
-## 2. Ronda 2: diseño y seguridad (según el triage)
-Leé la última línea `TRIAGE:` de cada `review-code-<repo>.md` y decidí por repo:
-
-- **Diseño** corre si "Reviewer de diseño" no es `no` **y** pasa cualquiera de estas: `diseño=sí` en el triage, el diff agrega archivos de código nuevos, o el diff tiene más de ~150 líneas de lógica.
+- **Code review:** siempre.
+- **Diseño** corre si "Reviewer de diseño" no es `no` **y** el diff agrega archivos de código nuevos o tiene más de ~150 líneas de lógica.
 - **Seguridad:**
   - `siempre` → corre. `no` → no corre.
-  - `auto` → corre si pasa cualquiera de estas: `seguridad=sí` en el triage; el diff toca rutas o nombres sensibles (`auth`, `login`, `session`, `permission`, `role`, `token`, `password`, `crypto`, `middleware`, `migration`, `query`, `sql`, `upload`, `webhook`, `cors`, `config`, `.env.example`, `Dockerfile`, manifests o lockfiles de dependencias); un escaneo encontró algo; o el spec o la config marcan datos sensibles en el alcance del ticket.
-  - **No dependas solo del triage:** si vos ves en el diff algo de esa lista y el triage dijo `no`, corré seguridad igual.
-- Si la línea `TRIAGE` falta o no se entiende, corré las dos.
+  - `auto` → corre si pasa cualquiera de estas: el diff toca rutas o nombres sensibles (`auth`, `login`, `session`, `permission`, `role`, `token`, `password`, `crypto`, `middleware`, `migration`, `query`, `sql`, `upload`, `webhook`, `cors`, `config`, `.env.example`, `Dockerfile`, manifests o lockfiles de dependencias); un escaneo encontró algo; o el spec o la config marcan datos sensibles en el alcance del ticket.
+- **Resumen de decisiones:** subagente `decisions-summarizer` con la ruta de `$T`. Siempre.
+- **Verificación de UI:** solo si el ticket toca interfaz y la config no la desactiva. Necesita la "URL para probar la UI" en `status.md` (o el dev server de la config) y el server levantado; si falta, pedíselo al usuario o salteá el paso dejándolo anotado. Subagente `ui-verifier` con la ruta de `$T`.
 
-Lanzalas en paralelo con el mismo mecanismo de la ronda 1, adjuntando además `review-code-<repo>.md` (para que no repitan hallazgos) y, a seguridad, `scan-<repo>.txt` si existe.
+Anotá qué se salteó y por qué: va a "Qué corrió".
+
+## 2. Lanzar todo junto
+Code, diseño, seguridad, `decisions-summarizer` y `ui-verifier` arrancan en paralelo, en el mismo paso. Ninguno recibe la salida de otro revisor: los duplicados se resuelven al consolidar. Seguridad recibe además `scan-<repo>.txt` si existe.
+
+**Cómo lanzar un revisor** (vale para code, diseño y seguridad), guardando la salida en `$T/review-<tipo>-<repo>.md` (`<tipo>` = `code`, `design` o `security`) y su duración en `$T/review-artifacts/durations.txt`:
+- **Motor `opencode`**, desde el worktree, con el contexto adjunto porque está fuera del repo:
+  ```bash
+  cd "$T/.wt/<repo>" && s=$(date +%s) && opencode run --agent review-<tipo> -m <modelo de la config> \
+    -f "$T/spec.md" -f "$T/plan.md" -f "$T/decisions.md" -f "$T/review-artifacts/<repo>.diff" [más adjuntos] \
+    "Modo local. Worktree: $T/.wt/<repo>. Base: <base>. Guidelines: <ruta de la config>. Revisá el diff adjunto según tu skill." \
+    > "$T/review-<tipo>-<repo>.md" 2>&1; echo "<tipo> <repo> $(( $(date +%s) - s ))s" >> "$T/review-artifacts/durations.txt"
+  ```
+- **Motor `claude`:** subagente `reviewer` indicándole la skill (`review-<tipo>`), el worktree, la base, la ruta de `$T` y qué archivos leer. Modelo: el de la config si es un modelo de Claude; si no, `sonnet` para code y `opus` para diseño y seguridad. Guardá su respuesta tal cual en el archivo, y como duración la que reporta el subagente al terminar (o la diferencia entre el lanzamiento y la respuesta).
+
+**Red de seguridad (TRIAGE):** cuando termina cada `review-code-<repo>.md`, leé su última línea `TRIAGE:`. Si dice `diseño=sí` o `seguridad=sí` para algo que no lanzaste y la config no lo desactiva, lanzalo en ese momento con el mismo mecanismo y anotalo en "Qué corrió" ("lanzado por TRIAGE"). Si la línea falta o no se entiende, no lances nada extra (ya decidiste con el diff): marcá el code review de ese repo como **incompleto** en "Qué corrió" y preguntale al usuario si lo volvés a correr.
 
 ## 3. Consolidar en `$T/review.md`
+**Antes de listar un BLOCKER o MAJOR** de cualquier revisor, confirmalo contra el código del worktree: abrí el archivo y la línea, seguí el escenario que describe y comprobá que pase. Si no se sostiene, bajalo de severidad o descartalo, y anotalo en "Ajustes al consolidar". Nunca subas la severidad sin evidencia nueva del código o de los datos. MINOR y NIT pasan sin verificar.
+
 - **Veredicto:** listo para PR / necesita cambios.
-- **Qué corrió:** por repo, qué revisores corrieron, con qué motor y modelo, y cuáles se saltearon y por qué (ej. "seguridad: salteada, triage no y el diff no toca rutas sensibles").
+- **Qué corrió:** por repo, una tabla `Revisor | Motor / modelo | Duración | Hallazgos crudos | Verificados | Nota`. Crudos: los `[BLOCKER|MAJOR|MINOR|NIT]` (o `DR-n` / `SR-n`) del `review-*-<repo>.md`. Verificados: los que quedan en review.md después de deduplicar y verificar. Debajo, el tamaño del diff por repo (`git -C $T/.wt/<repo> diff --cached --shortstat <base>`: archivos, líneas agregadas y borradas) y los revisores salteados, lanzados por TRIAGE o incompletos, con el motivo (ej. "seguridad: salteada, el diff no toca rutas sensibles").
+- **Ajustes al consolidar:** hallazgos bajados de severidad, descartados o fusionados por duplicados, con el motivo (hallazgo → qué cambió → por qué).
 - **Bloqueantes:** lista única, sin duplicados entre revisores, con el origen de cada hallazgo (`code`, `DR-n`, `SR-n`, UI).
 - **Importantes y menores.**
 - **Diseño:** los hallazgos "en este PR" van con el resto; los "fuera de alcance" se listan aparte y se agregan a "Pendientes / bloqueos" de `status.md`.

@@ -60,7 +60,7 @@ claude
 | `ticket add repo [otro]` | terminal | Suma repos: un worktree por repo, misma branch |
 | `/flow:plan` | agente | Escribe `plan.md`: decisiones, contratos, tareas |
 | `/flow:implement [repo]` | agente | Ejecuta tareas y las deja en staging (o commitea por tarea, según la config), registra desvíos en `decisions.md` |
-| `/flow:review` | agente | Code review + diseño y seguridad según el triage + resumen de decisiones + UI con Playwright → `review.md` |
+| `/flow:review` | agente | Code review + diseño y seguridad según el diff, en paralelo + resumen de decisiones + UI con Playwright → `review.md` |
 | `/flow:ship` | agente | Propone ADRs (vos elegís), redacta los PRs y el commit, vos aprobás, el subagente `shipper` pushea y los abre |
 | `/flow:status` | agente | Dónde quedó y qué sigue (para retomar en sesión nueva) |
 | `/flow:help [tema]` | agente | Machete del flujo |

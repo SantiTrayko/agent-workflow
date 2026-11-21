@@ -47,12 +47,12 @@ Respondé **corto**, sin leer nada salvo lo indicado.
 - `/flow:plan` marca tareas `[delegable]` o `[delegable:mecánica]`.
 - `/flow:implement` se las pasa a `flow-coder` con el modelo de la config, revisa el diff, corre los tests y recién ahí lo stagea (o commitea, según la config). `/flow:implement --no-delegate` hace todo con Claude.
 - Cada delegación queda en el Log de `status.md` (ok / corregida / rehecha): usá eso para elegir modelos.
-- Cambiar de modelo: editá la sección "Delegación" de `.agent-workflow.md`. Ver modelos: `opencode models opencode-go`.
+- Cambiar de modelo: editá la sección "Delegación" de `.agent-workflow.md`. Ver modelos: `opencode models | grep opencode-go`.
 - Permisos: `flow-coder` edita y corre tests, pero no commitea, no pushea, no instala nada ni lee `.env`. Los `review-*` y `flow-challenger` son solo lectura.
 
 **Challenge del plan:** al terminar `/flow:plan`, un challenger con contexto fresco (`flow-challenger` en OpenCode con otro modelo, o el subagente `challenger` de Claude con Opus si la config dice "Motor: claude") tira hasta 5 objeciones con evidencia. Claude responde cada una en la sección Challenge de `plan.md` (aceptada / rechazada / para decidir) y recién ahí te pide aprobar. Se saltea en planes chicos (mínimo de tareas en la config) o con `--skip-challenge`.
 
-**Review en capas:** `/flow:review` corre siempre `review-code` por repo; su última línea `TRIAGE` (más lo que toca el diff) decide si corren `review-design` (reuso, capas, patrones, ADRs) y `review-security` (input, auth, datos, secretos, dependencias). El criterio vive en las skills `skills/review-*` del kit, que son portables; el motor (`opencode` o `claude`), los modelos, `Revisión de seguridad: auto | siempre | no` y los escaneos se configuran en "Revisión" de `.agent-workflow.md`. Reglas propias del proyecto: `docs/review-guidelines.md` en el repo.
+**Review en capas:** `/flow:review` corre siempre `review-code` por repo y, según lo que toca el diff, en paralelo `review-design` (reuso, capas, patrones, ADRs) y `review-security` (input, auth, datos, secretos, dependencias); la línea `TRIAGE` del code review es una red de seguridad. Antes de listar un bloqueante o importante, el orquestador lo confirma contra el código. El criterio vive en las skills `skills/review-*` del kit, que son portables; el motor (`opencode` o `claude`), los modelos, `Revisión de seguridad: auto | siempre | no` y los escaneos se configuran en "Revisión" de `.agent-workflow.md`. Reglas propias del proyecto: `docs/review-guidelines.md` en el repo.
 
 **Memoria del proyecto (ADRs):** las decisiones que sobreviven al ticket van al repo en `docs/decisions/NNNN-titulo.md` (índice en `docs/decisions/README.md`). `/flow:ship` las propone y vos elegís; `/flow:refine` y `/flow:plan` las leen al arrancar; el review avisa si el código contradice una.
 

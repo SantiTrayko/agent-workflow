@@ -41,7 +41,7 @@ Plataforma donde viven las tareas. El link de cada ticket se guarda con
 ## Delegación (OpenCode)
 <!--
 Tareas marcadas [delegable] en plan.md las implementa OpenCode; Claude verifica, testea y commitea.
-Modelos: ver `opencode models opencode-go`. Cambialos acá cuando compares resultados en el log de status.md.
+Modelos: ver `opencode models | grep opencode-go`. Cambialos acá cuando compares resultados en el log de status.md.
 -->
 - **Delegar tareas:** sí
 - **Agente:** flow-coder
@@ -59,14 +59,14 @@ Modelos: ver `opencode models opencode-go`. Cambialos acá cuando compares resul
 
 ## Revisión
 <!--
-/flow:review corre siempre el code review; diseño y seguridad según el triage del code review
-y lo que toca el diff. El criterio está en las skills review-code, review-design y review-security del kit.
+/flow:review corre siempre el code review; diseño y seguridad según lo que toca el diff, todos en paralelo
+(la línea TRIAGE del code review es una red de seguridad). El criterio está en las skills review-code, review-design y review-security del kit.
 -->
 - **Motor:** opencode   <!-- opencode: agentes review-* de OpenCode | claude: subagente reviewer de Claude Code -->
-- **Modelo code review:** opencode-go/glm-5.3-flash
+- **Modelo code review:** opencode-go/deepseek-v4-pro
 - **Reviewer de diseño:** sí
 - **Modelo de diseño:** opencode-go/kimi-k3   <!-- juzgar diseño necesita el modelo más capaz; corre una vez por ticket -->
-- **Revisión de seguridad:** auto   <!-- auto: según el triage y lo que toca el diff | siempre | no -->
+- **Revisión de seguridad:** auto   <!-- auto: según lo que toca el diff (y el TRIAGE como red de seguridad) | siempre | no -->
 - **Modelo de seguridad:** opencode-go/kimi-k3
 - **Escaneos de seguridad:**   <!-- opcional, comandos que se corren en el worktree. Ej: `gitleaks detect --no-git -s .` · `npm audit --omit=dev` -->
 - **Guidelines de review:** docs/review-guidelines.md   <!-- reglas propias del proyecto (datos sensibles, patrones); las leen los tres revisores si el archivo existe -->

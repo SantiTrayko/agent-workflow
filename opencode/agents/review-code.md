@@ -1,6 +1,6 @@
 ---
 description: 'Code review de solo lectura de un diff (worktree local o PR de GitHub): correctitud, casos borde, errores, contratos y tests, con línea TRIAGE final. Lo invocan /flow:review (opencode run) u otros agentes.'
-model: opencode-go/glm-5.3-flash
+model: opencode-go/deepseek-v4-pro
 temperature: 0.1
 permission:
   edit: deny
