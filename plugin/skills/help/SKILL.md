@@ -39,6 +39,8 @@ Respondé **corto**, sin leer nada salvo lo indicado.
 
 **Config por proyecto:** `.agent-workflow.md` en la raíz de cada repo (plataforma de tareas, prefijo de branch, commits, PRs, tests, delegación, revisores, datos sensibles). Es local: está en `.git/info/exclude` y los worktrees la ven por symlink. Si no está, se usan defaults y no se delega.
 
+**Tarea de origen:** con "Mover la tarea" en la config, `/flow:implement` la pasa al stage de implement y `/flow:ship` al de ship (nunca hacia atrás). Con "Links de PR en la tarea", `/flow:ship` deja los PRs y la branch al principio de la descripción (o como comentario) sin duplicar en re-ships. Con "Etiquetas según el diff", agrega las etiquetas que correspondan a lo que tocó el diff (nunca saca). "Actualizar la tarea: automático | preguntar | no" decide si confirma antes de escribir.
+
 **Prefijo de branch:** `TICKET_BRANCH_PREFIX` si está definida; si no, el de la línea "Branch:" de la config del primer repo que se agrega al ticket; si no, `feat`.
 
 **Commits:** con "Commits en implement: stage" (default), cada tarea queda en staging y `/flow:ship` propone el commit y lo hace cuando lo aprobás. Con `por-tarea`, un commit por tarea.

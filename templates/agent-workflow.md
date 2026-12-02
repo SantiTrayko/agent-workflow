@@ -18,6 +18,12 @@ Plataforma donde viven las tareas. El link de cada ticket se guarda con
   <!-- Otra plataforma: las tools MCP a usar y de dónde sale el id. Ej. Linear: la tool get_issue de su MCP con el id que sale de la URL. Sin tool: "pedir que la peguen". -->
 - **Referencia en el PR:** `Closes #<id>`   <!-- Ej. otra plataforma: "Ticket: <link>" -->
 - **Comentar en la tarea al cerrar fases:** ofrecer, siempre preguntando antes   <!-- ofrecer | no -->
+- **Cómo escribir en una tarea:** `gh issue edit <N> --body-file -` / `gh issue comment <N>`
+  <!-- Otra plataforma: las tools MCP o la skill adaptadora que editan la descripción, comentan y mueven la tarea. Sin tool: "imprimir el texto para pegarlo a mano". -->
+- **Actualizar la tarea:** preguntar   <!-- automático: escribe y muestra lo que hizo | preguntar: muestra el cambio y espera el OK | no -->
+- **Links de PR en la tarea:** no   <!-- descripción: bloque "PR (<repo>): <url>" + "Branch: <branch>" al principio | comentario | no. Con issues de GitHub, "Closes #N" ya los vincula -->
+- **Mover la tarea:** no   <!-- stage destino por fase, con el nombre de la plataforma. Ej. "implement: En progreso · ship: En review". Nunca hacia atrás -->
+- **Etiquetas según el diff:** no   <!-- ruta → etiqueta de la tarea, por repo. Ej. "apps/web/ → Web · api/ → API". /flow:ship agrega las que falten, nunca saca -->
 - **Formato de ID:** #<número de issue>
 - **Idioma del spec y de las preguntas para producto:** español
 

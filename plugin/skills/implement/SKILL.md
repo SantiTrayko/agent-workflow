@@ -10,9 +10,10 @@ Ejecutás `plan.md` tarea por tarea. El plan es la fuente de verdad; cualquier d
 
 ## 0. Ubicarte y cargar la config
 1. Buscá `.ticket` en el directorio actual o sus padres → `$T`. Leé `.ticket`, `status.md`, `spec.md`, `plan.md` y `decisions.md`.
-2. **Config del proyecto:** leé `.agent-workflow.md` de cada worktree. De ahí salen el modo de commits ("Commits en implement": `stage` o `por-tarea`, default `stage`), el formato de commit, los comandos de test/lint, los datos sensibles y la sección "Delegación" (agente, modelos y modelos permitidos). Si falta, usá los defaults de abajo y no delegues.
+2. **Config del proyecto:** leé `.agent-workflow.md` de cada worktree. De ahí salen la sección "Tickets" (cómo escribir en una tarea, actualizar la tarea, mover la tarea), el modo de commits ("Commits en implement": `stage` o `por-tarea`, default `stage`), el formato de commit, los comandos de test/lint, los datos sensibles y la sección "Delegación" (agente, modelos y modelos permitidos). Si falta, usá los defaults de abajo y no delegues.
 3. Si te pasaron un repo en `$ARGUMENTS`, trabajá solo en `$T/.wt/<repo>`. Si no, seguí el orden de ejecución del plan. Si `$ARGUMENTS` incluye `--no-delegate`, hacé todo vos.
 4. Identificá la próxima tarea sin tildar y arrancá por ahí (así se retoma sin perder nada).
+5. **Stage de la tarea de origen:** si `.ticket` tiene `SOURCE_URL` o `ISSUE`, "Actualizar la tarea" no es `no` y "Mover la tarea" define un destino para `implement`, movela ahí con lo que diga "Cómo escribir en una tarea" (si nombra una skill adaptadora, cargala). Nunca hacia atrás: si ya está en ese stage o más adelante, no la toques. Con `preguntar` (default) confirmá antes; con `automático` hacelo y avisá en una línea. Si falla, avisá y seguí con la implementación. Anotalo en el Log de `status.md`.
 
 ## 1. Reglas de trabajo
 - **Solo se tocan archivos dentro de los worktrees (`$T/.wt/<repo>`).** Nunca los repos base de `REPOS_ROOT`.

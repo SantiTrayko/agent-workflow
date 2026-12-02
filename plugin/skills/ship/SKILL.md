@@ -10,7 +10,7 @@ Vos redactás (requiere criterio) y hacés el commit; el subagente `shipper` pus
 
 ## 0. Ubicarte y cargar la config
 1. Buscá `.ticket` en el directorio actual o sus padres → `$T`. Leé `.ticket`, `status.md`, `spec.md`, `plan.md`, `decisions.md` y `review.md` si existe.
-2. **Config del proyecto:** leé `.agent-workflow.md` de cada worktree, secciones "Tickets" (referencia en el PR), "Git" (formato de commit, commits en implement, rama base) y "Pull requests" (título, idioma, draft, secciones del cuerpo). Defaults si falta: título `<ID>: <resumen>`, español, draft sí, rama base = default del remoto.
+2. **Config del proyecto:** leé `.agent-workflow.md` de cada worktree, secciones "Tickets" (referencia en el PR, cómo escribir en una tarea, actualizar la tarea, links de PR en la tarea, mover la tarea, etiquetas según el diff), "Git" (formato de commit, commits en implement, rama base) y "Pull requests" (título, idioma, draft, secciones del cuerpo). Defaults si falta: título `<ID>: <resumen>`, español, draft sí, rama base = default del remoto.
 3. Chequeos previos (avisá y preguntá si alguno falla, no frenes en seco):
    - "Review hecho" tildado en `status.md`. Si no, recomendá `/flow:review` primero.
    - `gh auth status` OK y cada repo tiene remoto en GitHub.
@@ -68,7 +68,23 @@ El shipper no mergea ni rebasea: esto lo hacés vos, y nunca sin avisar. Por cad
 ## 5. Delegar al subagente `shipper`
 Pasale en el prompt, por repo: ruta del worktree, branch, rama base, título, ruta de `pr-<repo>.md` y si es draft. Más la ruta de `$T`. El shipper pushea, crea los PRs, completa los PRs relacionados y te devuelve las URLs.
 
-## 6. Cerrar
+## 6. Actualizar la tarea de origen
+No lo saltees: si la tarea no muestra los PRs, nadie fuera del ticket llega al código. Solo aplica si `.ticket` tiene `SOURCE_URL` o `ISSUE` y "Actualizar la tarea" no es `no`. Escribí con lo que diga "Cómo escribir en una tarea"; si nombra una skill adaptadora, cargala y seguí sus reglas de plataforma.
+1. **Links de PR** ("Links de PR en la tarea"):
+   - `descripción`: releé la tarea justo antes de editar. Al principio de la descripción va este bloque, seguido de una línea en blanco:
+     ```
+     PR (<repo>): <url>      (una línea por repo; "PR: <url>" si es uno solo)
+     Branch: <branch>
+     ```
+     Si la descripción ya empieza con ese bloque, reemplazalo (URLs nuevas, repos que falten); el resto queda idéntico. Re-ship con los mismos PRs no cambia nada.
+   - `comentario`: el mismo bloque como comentario.
+   - Si la plataforma no deja editar la descripción (bloqueada, truncada, sin permisos), comentalo y avisá.
+2. **Stage** ("Mover la tarea"): si define un destino para `ship`, movela ahí. Nunca hacia atrás: si ya está en ese stage o más adelante, no la toques.
+3. **Etiquetas** ("Etiquetas según el diff"): por cada repo, `git diff --name-only <base>...HEAD` y mapeá cada archivo con la regla de la config de ese repo. Las etiquetas resultantes que la tarea no tenga se agregan conservando las que ya tiene (nunca saques ninguna). Archivos que no matchean ninguna ruta: si parecen deployables (una app o servicio nuevo), avisá y preguntá qué etiqueta va, en vez de inventarla.
+4. **Modo** ("Actualizar la tarea"): `preguntar` (default) → mostrá el bloque y el stage destino y esperá el OK; `automático` → hacelo y mostrá lo que quedó.
+5. Si una escritura falla, decilo en una línea e imprimí el texto para pegarlo a mano. Anotá en el Log de `status.md` qué se actualizó.
+
+## 7. Cerrar
 - En `status.md`: agregá una sección **PRs** con la URL de cada uno, tildá "PR abierto", `fase: qa` en el frontmatter y línea en el Log.
 - Pasale al usuario un mensaje corto para Slack, para pedir review al equipo, en un bloque de código (nunca blockquote) para que lo copie tal cual. Formato:
   ```
