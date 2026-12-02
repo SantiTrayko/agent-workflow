@@ -1,5 +1,6 @@
 ---
 description: 'Revisión de diseño de solo lectura de un diff: reuso de código existente, capas, patrones del repo, abstracciones, acoplamiento y ADRs. Lo invocan /flow:review (opencode run) u otros agentes.'
+mode: all
 model: opencode-go/kimi-k3
 temperature: 0.2
 permission:

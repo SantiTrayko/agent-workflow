@@ -1,5 +1,6 @@
 ---
 description: 'Revisión de seguridad de solo lectura de un diff: inyección, auth y permisos, validación, datos sensibles, secretos, web, dependencias y criptografía. Lo invocan /flow:review (opencode run) u otros agentes.'
+mode: all
 model: opencode-go/kimi-k3
 temperature: 0.1
 permission:
