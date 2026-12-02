@@ -9,6 +9,7 @@ Tiene dos partes:
 - **`ticket`** (terminal): crea la carpeta del ticket, los worktrees y la branch.
 - **Plugin `flow`** (Claude Code): `/flow:refine`, `/flow:plan`, `/flow:implement`, `/flow:review`, `/flow:ship`, `/flow:status`, `/flow:help`, más los subagentes `decisions-summarizer`, `ui-verifier`, `challenger` (Opus, alternativa a `flow-challenger` de OpenCode), `reviewer` (ejecuta las skills de review con motor Claude) y `shipper` (Haiku).
 - **Skills de review** (`skills/`): `review-code`, `review-design` y `review-security`. Siguen el estándar Agent Skills, así que funcionan en Claude Code, OpenCode, Codex, Cursor, Copilot y otras herramientas.
+- **Skill `pr-review`** (`skills/`): review interactivo de PRs ajenos (`/pr-review <links o ticket>`). Compara contra la base remota, propone comentarios anclados al diff y publica, aprueba o pide cambios solo con tu confirmación. Lo propio del equipo (org, alias de repos, tracker, deploy, idioma) va en `~/.config/agent-workflow/pr-review.md`, fuera del kit.
 
 ## Instalar
 
